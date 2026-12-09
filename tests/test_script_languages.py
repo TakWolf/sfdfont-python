@@ -124,9 +124,8 @@ def test_ligature_caret_index_is_unused():
     font.validate()
 
 
-@pytest.mark.parametrize('name', ['VKern.sfd', 'DejaVuSerif.sfd', 'NimbusLGCUni-Regular.sfd'])
-def test_upstream_script_languages_normalize_and_protect_bindings(assets_dir, name):
-    font = SfdFont.load(assets_dir.joinpath('fontforge', name))
+def test_upstream_script_languages_normalize_and_protect_bindings(layout_font: SfdFont):
+    font = layout_font
     index = next(i for i, item in enumerate(font.metadata.records) if item.keyword == 'ScriptLang:')
     table = SfdScriptLanguages.from_record(font.metadata.records[index])
     assert table.lists

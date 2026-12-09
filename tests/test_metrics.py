@@ -97,9 +97,8 @@ def test_duplicate_metric_aliases_fail_without_mutating_metadata():
         SfdFont(metadata=metadata).validate()
 
 
-@pytest.mark.parametrize('name', ['BoxesAndBounds.sfd', 'NimbusLGCUni-Regular.sfd', 'DejaVuSerif.sfd'])
-def test_upstream_metric_models_and_edits(assets_dir, name):
-    font = SfdFont.load(assets_dir.joinpath('fontforge', name))
+def test_upstream_metric_models_and_edits(metric_font: SfdFont):
+    font = metric_font
     for item in font.metadata.records:
         if item.keyword in SCALAR_KEYS:
             value = SfdFontMetric.from_record(item)

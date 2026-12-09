@@ -86,9 +86,8 @@ def test_invalid_os2_models(model):
         model.to_record()
 
 
-@pytest.mark.parametrize('name', ['BoxesAndBounds.sfd', 'NimbusLGCUni-Regular.sfd', 'DejaVuSerif.sfd'])
-def test_upstream_os2_edits_preserve_other_records(assets_dir, name):
-    font = SfdFont.load(assets_dir.joinpath('fontforge', name))
+def test_upstream_os2_edits_preserve_other_records(metric_font: SfdFont):
+    font = metric_font
     for item in font.metadata.records:
         if item.keyword in OS2_KEYS:
             value = decode_os2(item)

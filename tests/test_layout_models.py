@@ -14,9 +14,8 @@ from sfdfont import (
 from sfdfont._layout import CONTEXT_KEYS, KERN_CLASS_KEYS
 
 
-@pytest.mark.parametrize('filename', ['DejaVuSerif.sfd', 'VKern.sfd', 'NimbusLGCUni-Regular.sfd'])
-def test_decode_and_encode_upstream_layout(assets_dir, filename):
-    font = SfdFont.load(assets_dir.joinpath('fontforge', filename))
+def test_decode_and_encode_upstream_layout(layout_font: SfdFont):
+    font = layout_font
     count = 0
     for record in font.metadata.records:
         if record.keyword in CONTEXT_KEYS:
