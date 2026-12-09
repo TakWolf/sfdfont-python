@@ -1,5 +1,6 @@
 import math
 import re
+from itertools import pairwise
 
 from sfdfont._reader import Reader
 from sfdfont.error import SfdLimitError
@@ -157,9 +158,7 @@ def validate_mm(font) -> None:
     check(len(mm.axis_maps) == axes, 'MM axis map count mismatch')
     for mapping in mm.axis_maps:
         check(all(len(v) == 2 and all(math.isfinite(c) for c in v) for v in mapping.points), 'invalid MM axis map')
-        check(
-            all(a[0] < b[0] for a, b in zip(mapping.points, mapping.points[1:], strict=False)), 'MM map must be ordered'
-        )
+        check(all(a[0] < b[0] for a, b in pairwise(mapping.points)), 'MM map must be ordered')
     check(mm.apple or not mm.named_instances, 'named instances require Apple variation mode')
     for named in mm.named_instances:
         check(

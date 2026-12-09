@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 from sfdfont._layout import (
     CONTEXT_KEYS,
     KERN_CLASS_KEYS,
@@ -366,7 +368,10 @@ def encode_kern_class(kern: SfdKerningClass) -> SfdRecord:
             device = kern.adjustments.get((row, column), {})
             if device:
                 sizes = sorted(device)
-                require(sizes == list(range(sizes[0], sizes[-1] + 1)), 'device table sizes must be contiguous')
+                require(
+                    all(current == previous + 1 for previous, current in pairwise(sizes)),
+                    'device table sizes must be contiguous',
+                )
                 data += f'{{{sizes[0]}-{sizes[-1]} '.encode()
                 data += b','.join(str(device[size]).encode() for size in sizes) + b'} '
     return encoded_record(kern.keyword, data)

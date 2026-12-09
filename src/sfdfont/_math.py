@@ -1,4 +1,5 @@
 import re
+from itertools import pairwise
 
 from sfdfont._layout import LayoutReader
 from sfdfont._reader import Reader
@@ -36,8 +37,9 @@ def device_table(values: dict[int, int]) -> bytes:
         number(correction, 'device correction', -128, 127)
     if not values:
         return b''
-    first, last = min(values), max(values)
-    if sorted(values) != list(range(first, last + 1)):
+    sizes = sorted(values)
+    first, last = sizes[0], sizes[-1]
+    if any(current != previous + 1 for previous, current in pairwise(sizes)):
         raise SfdValidationError('device table sizes must be contiguous')
     return (
         f' {{{first}-{last} '.encode()
