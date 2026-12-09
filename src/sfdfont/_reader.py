@@ -135,7 +135,7 @@ class Reader:
                     number = number * 85 + value - 33
                 if number > 0xFFFFFFFF:
                     self.fail('ASCII85 group overflow')
-                block = number.to_bytes(4, 'big')
+                block = number.to_bytes(4)
             result.extend(block)
         return bytes(result[:length])
 
