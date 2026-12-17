@@ -48,12 +48,18 @@ def test_ascii85_backslash_newline_is_not_continuation():
     assert reader.word() == 'End'
 
 
-def test_ascii85_errors_and_limits():
-    for data in (b'!!!!', b'uuuuu', b'y!!!!'):
-        with pytest.raises(SfdParseError):
-            Reader(data).ascii85(4)
+@pytest.mark.parametrize('data', [b'!!!!', b'uuuuu', b'y!!!!'], ids=['truncated', 'overflow', 'invalid-digit'])
+def test_ascii85_errors(data):
+    with pytest.raises(SfdParseError):
+        Reader(data).ascii85(4)
+
+
+def test_ascii85_payload_limit():
     with pytest.raises(SfdLimitError):
         Reader(b'z', SfdReadLimits(max_payload_bytes=3)).ascii85(4)
+
+
+def test_stream_byte_limit():
     with pytest.raises(SfdLimitError):
         Reader(io.BytesIO(b'abcd'), SfdReadLimits(max_bytes=3))
 

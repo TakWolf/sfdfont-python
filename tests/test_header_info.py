@@ -4,24 +4,36 @@ from sfdfont import SfdFont, SfdFontMetric, SfdParseError, SfdRecord, SfdSfntRev
 
 
 @pytest.mark.parametrize('keyword', ['CreationTime:', 'ModificationTime:'])
-def test_timestamp_full_signed_64_bit_storage(keyword):
-    for number in [-0x8000000000000000, -1, 0, 1 << 40, 0x7FFFFFFFFFFFFFFF]:
-        value = SfdFontMetric(keyword, number)
-        assert SfdFontMetric.from_record(value.to_record()) == value
-    for number in [-0x8000000000000001, 0x8000000000000000]:
-        with pytest.raises(SfdValidationError):
-            SfdFontMetric(keyword, number).to_record()
-        with pytest.raises(SfdParseError):
-            SfdFontMetric.from_record(SfdRecord(keyword, str(number).encode()))
+@pytest.mark.parametrize('number', [-0x8000000000000000, -1, 0, 1 << 40, 0x7FFFFFFFFFFFFFFF])
+def test_timestamp_full_signed_64_bit_storage(keyword, number):
+    value = SfdFontMetric(keyword, number)
+    assert SfdFontMetric.from_record(value.to_record()) == value
+
+
+@pytest.mark.parametrize('keyword', ['CreationTime:', 'ModificationTime:'])
+@pytest.mark.parametrize('number', [-0x8000000000000001, 0x8000000000000000])
+def test_timestamp_rejects_out_of_range_values(keyword, number):
+    with pytest.raises(SfdValidationError):
+        SfdFontMetric(keyword, number).to_record()
+    with pytest.raises(SfdParseError):
+        SfdFontMetric.from_record(SfdRecord(keyword, str(number).encode()))
+
+
+@pytest.mark.parametrize('keyword', ['CreationTime:', 'ModificationTime:'])
+def test_timestamp_rejects_oversized_input(keyword):
     with pytest.raises(SfdParseError):
         SfdFontMetric.from_record(SfdRecord(keyword, b'9' * 10000))
 
 
 @pytest.mark.parametrize('keyword', ['UseUniqueID:', 'UseXUID:', 'NeedsXUIDChange:'])
-def test_unique_identifier_flags_are_boolean_integers(keyword):
-    for number in [0, 1]:
-        value = SfdFontMetric(keyword, number)
-        assert SfdFontMetric.from_record(value.to_record()) == value
+@pytest.mark.parametrize('number', [0, 1])
+def test_unique_identifier_flags_are_boolean_integers(keyword, number):
+    value = SfdFontMetric(keyword, number)
+    assert SfdFontMetric.from_record(value.to_record()) == value
+
+
+@pytest.mark.parametrize('keyword', ['UseUniqueID:', 'UseXUID:', 'NeedsXUIDChange:'])
+def test_unique_identifier_flags_reject_other_integers(keyword):
     with pytest.raises(SfdValidationError):
         SfdFontMetric(keyword, 2).to_record()
 
@@ -50,10 +62,13 @@ def test_invalid_sfnt_revision_records(data):
         SfdSfntRevision.from_record(SfdRecord('sfntRevision:', data))
 
 
-def test_invalid_revision_model_and_wrong_kind():
-    for number in [-1, 1 << 32, True]:
-        with pytest.raises(SfdValidationError):
-            SfdSfntRevision(number).to_record()
+@pytest.mark.parametrize('number', [-1, 1 << 32, True])
+def test_invalid_revision_model(number):
+    with pytest.raises(SfdValidationError):
+        SfdSfntRevision(number).to_record()
+
+
+def test_revision_rejects_wrong_record_kind():
     with pytest.raises(SfdParseError):
         SfdSfntRevision.from_record(SfdRecord('Unknown:', b'0'))
 

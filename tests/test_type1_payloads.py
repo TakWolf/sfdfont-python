@@ -6,16 +6,16 @@ from sfdfont._reader import Reader, encode_ascii85
 from sfdfont._writer import binary
 
 
-def test_unterminated_type1_blocks_stop_after_declared_length():
-    for header in (b'OrigType1: 5\n', b'BeginSubrs: 2\n3 2\n'):
-        reader = Reader(header + encode_ascii85(b'abcde') + b'\nNext: value\n')
-        item = payload(reader, reader.word())
-        assert item.data == b'abcde'
-        assert item.terminator == ''
-        assert reader.word() == 'Next:'
-        encoded = Reader(binary(item))
-        assert payload(encoded, encoded.word()) == item
-        assert not encoded.word()
+@pytest.mark.parametrize('header', [b'OrigType1: 5\n', b'BeginSubrs: 2\n3 2\n'], ids=['charstring', 'subroutines'])
+def test_unterminated_type1_blocks_stop_after_declared_length(header):
+    reader = Reader(header + encode_ascii85(b'abcde') + b'\nNext: value\n')
+    item = payload(reader, reader.word())
+    assert item.data == b'abcde'
+    assert item.terminator == ''
+    assert reader.word() == 'Next:'
+    encoded = Reader(binary(item))
+    assert payload(encoded, encoded.word()) == item
+    assert not encoded.word()
 
 
 @pytest.mark.parametrize('header', [b'OrigType1: 0\n', b'BeginSubrs: 0\n', b'BeginSubrs: 2 0 0\n'])

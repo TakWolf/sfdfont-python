@@ -29,10 +29,13 @@ def test_native_real_spellings(data, value):
     assert SfdFontRealMetric.from_record(model.to_record()) == model
 
 
-def test_real_metric_precision_and_negative_zero():
-    for value in [1 / 3, 5e-324, 1.7976931348623157e308]:
-        model = SfdFontRealMetric(value=value)
-        assert SfdFontRealMetric.from_record(model.to_record()).value == value
+@pytest.mark.parametrize('value', [1 / 3, 5e-324, 1.7976931348623157e308], ids=['fraction', 'subnormal', 'maximum'])
+def test_real_metric_precision(value):
+    model = SfdFontRealMetric(value=value)
+    assert SfdFontRealMetric.from_record(model.to_record()).value == value
+
+
+def test_real_metric_negative_zero():
     result = SfdFontRealMetric.from_record(SfdFontRealMetric(value=-0.0).to_record())
     assert math.copysign(1, result.value) == -1
 

@@ -28,10 +28,14 @@ def test_malformed_woff_metadata(data):
 
 
 @pytest.mark.parametrize('keyword', ['woffMajor:', 'woffMinor:'])
-def test_woff_version_component_preserves_native_storage_and_sentinel(keyword):
-    for number in [-0x80000000, 0, 1, 0x4455, 65535, 0x7FFFFFFF]:
-        value = SfdFontMetric(keyword, number)
-        assert SfdFontMetric.from_record(value.to_record()) == value
+@pytest.mark.parametrize('number', [-0x80000000, 0, 1, 0x4455, 65535, 0x7FFFFFFF])
+def test_woff_version_component_preserves_native_storage_and_sentinel(keyword, number):
+    value = SfdFontMetric(keyword, number)
+    assert SfdFontMetric.from_record(value.to_record()) == value
+
+
+@pytest.mark.parametrize('keyword', ['woffMajor:', 'woffMinor:'])
+def test_woff_version_component_rejects_out_of_range_values(keyword):
     with pytest.raises(SfdValidationError):
         SfdFontMetric(keyword, 1 << 31).to_record()
     with pytest.raises(SfdParseError):

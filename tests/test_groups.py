@@ -28,11 +28,11 @@ def test_glyph_group_models_and_utf7_names():
 
 
 @pytest.mark.parametrize('key', ['GroupKern:', 'GroupVKern:'])
-def test_group_pair_record_kind_and_integer_bounds(key):
-    for offset in [-0x80000000, -80, 0, 0x7FFFFFFF]:
-        value = SfdGroupKerningPair(key, 'public.kern1.A', 'V', offset)
-        assert SfdGroupKerningPair.from_record(value.to_record()) == value
-        assert value.copy() == value.deepcopy() == value
+@pytest.mark.parametrize('offset', [-0x80000000, -80, 0, 0x7FFFFFFF])
+def test_group_pair_record_kind_and_integer_bounds(key, offset):
+    value = SfdGroupKerningPair(key, 'public.kern1.A', 'V', offset)
+    assert SfdGroupKerningPair.from_record(value.to_record()) == value
+    assert value.copy() == value.deepcopy() == value
 
 
 @pytest.mark.parametrize(
