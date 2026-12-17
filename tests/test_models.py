@@ -8,6 +8,7 @@ from sfdfont import SfdContour, SfdFont, SfdGlyph, SfdLayer, SfdMetadata, SfdRea
 @pytest.mark.parametrize(
     ('factory', 'attribute'),
     [
+        (SfdFont, 'metadata'),
         (SfdFont, 'glyphs'),
         (SfdFont, 'encoding_aliases'),
         (SfdFont, 'layer_infos'),
@@ -21,7 +22,6 @@ def test_default_containers_are_independent(factory, attribute):
     first = factory()
     second = factory()
     assert getattr(first, attribute) is not getattr(second, attribute)
-    assert SfdFont().metadata is not SfdFont().metadata
 
 
 def test_constructor_preserves_supplied_empty_list():

@@ -1,16 +1,8 @@
 import pytest
 
 from sfdfont import SfdParseError
-from sfdfont._parser import record
-from sfdfont._reader import Reader
 from sfdfont._writer import records
-
-
-def parse_record(data):
-    reader = Reader(data)
-    item = record(reader, reader.word())
-    assert not reader.word()
-    return item
+from tests.helpers.records import parse_record
 
 
 def test_private_lengths_preserve_whitespace_and_embedded_terminators():

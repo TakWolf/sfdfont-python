@@ -10,16 +10,8 @@ from sfdfont import (
     SfdStateMachine,
     SfdValidationError,
 )
-from sfdfont._parser import record
-from sfdfont._reader import Reader
 from sfdfont._writer import records
-
-
-def parse_record(data):
-    reader = Reader(data)
-    result = record(reader, reader.word())
-    assert not reader.word()
-    return result
+from tests.helpers.records import parse_record
 
 
 @pytest.mark.parametrize(
