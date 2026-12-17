@@ -109,6 +109,37 @@ def test_invalid_model_is_rejected_before_truncating_file(tmp_path, operation):
     assert path.read_bytes() == b'keep'
 
 
+@pytest.mark.parametrize('field', ['font_name', 'full_name', 'family_name', 'weight', 'version', 'encoding'])
+@pytest.mark.parametrize(
+    'value', ['Name\\', 'Name\\\\', ' Name', 'Name ', '\tName', 'Name\t', 'Name\n', 'Name\r', 'Name\0']
+)
+def test_plain_metadata_rejects_lossy_text_before_writing(tmp_path, field, value):
+    font = SfdFont()
+    setattr(font.metadata, field, value)
+    with pytest.raises(SfdValidationError, match='plain text'):
+        font.validate()
+    stream = io.BytesIO(b'keep')
+    with pytest.raises(SfdValidationError, match='plain text'):
+        font.dump(stream)
+    assert stream.getvalue() == b'keep'
+    path = tmp_path.joinpath('keep.sfd')
+    path.write_bytes(b'keep')
+    with pytest.raises(SfdValidationError, match='plain text'):
+        font.save(path)
+    assert path.read_bytes() == b'keep'
+
+
+def test_plain_metadata_preserves_internal_spaces_backslashes_and_unicode():
+    font = SfdFont()
+    font.metadata.font_name = 'TestFont'
+    font.metadata.full_name = 'Test 中文 \\Name'
+    font.metadata.family_name = 'Test Family'
+    font.metadata.weight = 'Semi Bold'
+    font.metadata.version = '1.000 beta'
+    font.metadata.copyright = 'Copyright \\holder\nnotice\\'
+    assert SfdFont.parse(font.dump_to_bytes()) == font
+
+
 def test_short_writing_stream():
     class ShortWriter(io.BytesIO):
         def write(self, data):

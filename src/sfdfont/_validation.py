@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 
 from sfdfont._layout import LAYOUT_KEYS, version_matches
-from sfdfont._structure import STRUCTURAL_KEYS
+from sfdfont._structure import STRUCTURAL_KEYS, TEXT_FIELDS
 from sfdfont.error import SfdParseError, SfdValidationError
 
 
@@ -114,6 +114,17 @@ def validate(font, *, layout: bool = True) -> None:
 
         validate_mm(font)
     check(font.version in ('1.0', '2.0', '3.0', '3.1', '3.2'), 'unsupported SFD version')
+    for keyword, field in TEXT_FIELDS.items():
+        if keyword == 'Copyright:':
+            continue  # Copyright uses escaped_line(), rather than plain line text.
+        value = getattr(font.metadata, field)
+        check(
+            isinstance(value, str)
+            and not any(char in value for char in '\r\n\0')
+            and value == value.strip(' \t')
+            and not value.endswith('\\'),
+            f'{keyword} cannot be represented as plain text without changing its interpretation',
+        )
     record_lists = [font.metadata.records]
     for glyph in font.glyphs:
         record_lists.append(glyph.records)
