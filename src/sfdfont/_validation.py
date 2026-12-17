@@ -114,6 +114,8 @@ def validate(font, *, layout: bool = True) -> None:
 
         validate_mm(font)
     check(font.version in ('1.0', '2.0', '3.0', '3.1', '3.2'), 'unsupported SFD version')
+    check(isinstance(font.multilayer, bool), 'invalid MultiLayer flag')
+    check(isinstance(font.grid_quadratic, bool), 'invalid grid curve order flag')
     for keyword, field in TEXT_FIELDS.items():
         if keyword == 'Copyright:':
             continue  # Copyright uses escaped_line(), rather than plain line text.
@@ -162,6 +164,10 @@ def validate(font, *, layout: bool = True) -> None:
     number(font.metadata.ascent, 'ascent', 0)
     number(font.metadata.descent, 'descent', 0)
     check(font.metadata.ascent + font.metadata.descent > 0, 'em size must be positive')
+    for info in font.layer_infos:
+        number(info.index, 'layer ID', 0)
+        check(isinstance(info.quadratic, bool), 'invalid layer curve order flag')
+        check(isinstance(info.background, bool), 'invalid layer background flag')
     indices = [info.index for info in font.layer_infos]
     check(len(indices) >= 2 and sorted(indices) == list(range(len(indices))), 'layer IDs must be contiguous from zero')
     gids = {}
@@ -185,6 +191,8 @@ def validate(font, *, layout: bool = True) -> None:
             unicode_value(alt.unicode, 'alternate Unicode', unassigned=False)
             unicode_value(alt.variation_selector, 'variation selector')
             number(alt.font_id, 'alternate font ID', 0)
+        for layer in glyph.layers:
+            number(layer.index, 'glyph layer ID', 0)
         layer_ids = [layer.index for layer in glyph.layers]
         check(len(set(layer_ids)) == len(layer_ids), 'duplicate glyph layer')
         if font.multilayer:

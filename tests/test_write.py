@@ -9,6 +9,7 @@ from sfdfont import (
     SfdFont,
     SfdGlyph,
     SfdLayer,
+    SfdLayerInfo,
     SfdPoint,
     SfdRecord,
     SfdReference,
@@ -96,6 +97,13 @@ def test_opaque_records_preserved_and_edits_rejected(assets_dir):
         lambda f: f.glyphs[0].layers[0].references.append(SfdReference(8)),
         lambda f: setattr(f.bitmap_strikes[0].glyphs[0], 'data', b''),
         lambda f: setattr(f.metadata, 'font_name', 'bad\nname'),
+        lambda f: setattr(f.layer_infos[1], 'index', True),
+        lambda f: setattr(f.layer_infos[1], 'index', 1.0),
+        lambda f: setattr(f.layer_infos[1], 'quadratic', 2),
+        lambda f: setattr(f.layer_infos[1], 'background', 2),
+        lambda f: setattr(f.glyphs[0].layers[0], 'index', 1.0),
+        lambda f: setattr(f, 'multilayer', 2),
+        lambda f: setattr(f, 'grid_quadratic', 2),
         lambda f: f.metadata.records.append(SfdRecord('EndSplineFont', b'')),
     ],
 )
@@ -137,6 +145,42 @@ def test_plain_metadata_preserves_internal_spaces_backslashes_and_unicode():
     font.metadata.weight = 'Semi Bold'
     font.metadata.version = '1.000 beta'
     font.metadata.copyright = 'Copyright \\holder\nnotice\\'
+    assert SfdFont.parse(font.dump_to_bytes()) == font
+
+
+@pytest.mark.parametrize('scope', ['definition', 'glyph'])
+@pytest.mark.parametrize('index', [True, False, 1.0, None, '1', -1, 0x80000000])
+def test_layer_indices_require_nonnegative_integers(scope, index):
+    font = SfdFont(glyphs=[SfdGlyph('A', 0, layers=[SfdLayer(1)])])
+    layer = font.layer_infos[1] if scope == 'definition' else font.glyphs[0].layers[0]
+    layer.index = index
+    with pytest.raises(SfdValidationError, match='layer ID'):
+        font.validate()
+
+
+@pytest.mark.parametrize(
+    ('scope', 'field'),
+    [('definition', 'quadratic'), ('definition', 'background'), ('font', 'multilayer'), ('font', 'grid_quadratic')],
+)
+@pytest.mark.parametrize('value', [0, 1, 2, -1, None, '1'])
+def test_layer_flags_require_booleans(scope, field, value):
+    font = SfdFont()
+    target = font.layer_infos[1] if scope == 'definition' else font
+    setattr(target, field, value)
+    with pytest.raises(SfdValidationError, match='flag'):
+        font.validate()
+
+
+@pytest.mark.parametrize('version', ['1.0', '2.0', '3.0', '3.1', '3.2'])
+def test_valid_layer_indices_and_flags_roundtrip(version):
+    font = SfdFont(version=version)
+    for info in font.layer_infos:
+        info.quadratic = True
+    if version not in ('1.0', '2.0'):
+        font.layer_infos.append(SfdLayerInfo(2, quadratic=True, name='Auxiliary', background=True))
+    font.glyphs = [SfdGlyph('A', 0, layers=[SfdLayer(info.index) for info in font.layer_infos])]
+    font.grid_quadratic = True
+    font.guidelines = [SfdContour([SfdPoint(10, 20)])]
     assert SfdFont.parse(font.dump_to_bytes()) == font
 
 
